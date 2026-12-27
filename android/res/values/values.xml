@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="paper">#F4EBDD</color>
+    <color name="ink">#2A2019</color>
+    <color name="terra">#B5653A</color>
+    <color name="transparente">#00000000</color>
+
+    <string name="app_name">Estante</string>
+    <string name="pick_files">Elegir libros</string>
+    <string name="widget_name">Estante · Lecturas y notas</string>
+    <string name="widget_desc">Tus libros en curso con su portada, valoración y progreso, y debajo las dos últimas notas.</string>
+</resources>

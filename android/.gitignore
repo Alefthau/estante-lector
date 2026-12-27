@@ -1,0 +1,10 @@
+# Artefactos de compilación
+build/
+*.apk
+*.idsig
+local.properties
+
+# Clave de firma y contraseñas: nunca en el repositorio
+keystore/*.jks
+keystore/*.keystore
+keystore/keystore.properties

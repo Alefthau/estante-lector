@@ -1,0 +1,26 @@
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Android: artefactos de compilación
+android/build/
+android/local.properties
+*.apk
+*.aab
+*.idsig
+
+# Android: clave de firma y contraseñas (cada uno genera la suya con build.sh)
+android/keystore/*.jks
+android/keystore/*.keystore
+android/keystore/*.p12
+android/keystore/keystore.properties
+
+# Editores
+.idea/
+.vscode/
+*.iml
+
+# Node (por si se añaden herramientas; la app no necesita node_modules)
+node_modules/
+npm-debug.log*

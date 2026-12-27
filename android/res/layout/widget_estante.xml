@@ -1,0 +1,395 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Estante · widget 4×3 (redimensionable): libros en curso y debajo las dos últimas notas.
+     El tamaño se adapta en WidgetProvider.updateWidget: 1–2 libros en pequeño y hasta 4 en grande;
+     las notas aparecen según la altura disponible. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_bg"
+    android:paddingLeft="12dp"
+    android:paddingRight="12dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="8dp">
+
+    <TextView
+        android:id="@+id/w_eyebrow"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="LEYENDO"
+        android:textSize="8sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.14"
+        android:textColor="#9C8B79"
+        android:layout_marginBottom="2dp" />
+
+    <LinearLayout
+        android:id="@+id/w_books"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/w_slot0"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginRight="7dp"
+            android:orientation="vertical">
+            <ImageView
+                android:id="@+id/w_cover0"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:scaleType="centerCrop"
+                android:background="@drawable/widget_cover"
+                android:contentDescription="Portada" />
+            <TextView
+                android:id="@+id/w_title0"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:fontFamily="serif"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:lineSpacingExtra="-1dp"
+                android:textColor="#2A2019" />
+            <TextView
+                android:id="@+id/w_author0"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textSize="8sp"
+                android:textColor="#7A6A5C" />
+            <TextView
+                android:id="@+id/w_stars0"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:maxLines="1"
+                android:textSize="8.5sp"
+                android:textColor="#B5653A" />
+            <ProgressBar
+                android:id="@+id/w_prog0"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:layout_marginTop="2dp"
+                android:max="100"
+                android:progress="0"
+                android:progressTint="#B5653A"
+                android:progressBackgroundTint="#E3D3BB" />
+            <TextView
+                android:id="@+id/w_pct0"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="8sp"
+                android:textColor="#7A6A5C" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/w_slot1"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginRight="7dp"
+            android:orientation="vertical">
+            <ImageView
+                android:id="@+id/w_cover1"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:scaleType="centerCrop"
+                android:background="@drawable/widget_cover"
+                android:contentDescription="Portada" />
+            <TextView
+                android:id="@+id/w_title1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:fontFamily="serif"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:lineSpacingExtra="-1dp"
+                android:textColor="#2A2019" />
+            <TextView
+                android:id="@+id/w_author1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textSize="8sp"
+                android:textColor="#7A6A5C" />
+            <TextView
+                android:id="@+id/w_stars1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:maxLines="1"
+                android:textSize="8.5sp"
+                android:textColor="#B5653A" />
+            <ProgressBar
+                android:id="@+id/w_prog1"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:layout_marginTop="2dp"
+                android:max="100"
+                android:progress="0"
+                android:progressTint="#B5653A"
+                android:progressBackgroundTint="#E3D3BB" />
+            <TextView
+                android:id="@+id/w_pct1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="8sp"
+                android:textColor="#7A6A5C" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/w_slot2"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginRight="7dp"
+            android:orientation="vertical">
+            <ImageView
+                android:id="@+id/w_cover2"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:scaleType="centerCrop"
+                android:background="@drawable/widget_cover"
+                android:contentDescription="Portada" />
+            <TextView
+                android:id="@+id/w_title2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:fontFamily="serif"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:lineSpacingExtra="-1dp"
+                android:textColor="#2A2019" />
+            <TextView
+                android:id="@+id/w_author2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textSize="8sp"
+                android:textColor="#7A6A5C" />
+            <TextView
+                android:id="@+id/w_stars2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:maxLines="1"
+                android:textSize="8.5sp"
+                android:textColor="#B5653A" />
+            <ProgressBar
+                android:id="@+id/w_prog2"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:layout_marginTop="2dp"
+                android:max="100"
+                android:progress="0"
+                android:progressTint="#B5653A"
+                android:progressBackgroundTint="#E3D3BB" />
+            <TextView
+                android:id="@+id/w_pct2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="8sp"
+                android:textColor="#7A6A5C" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/w_slot3"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <ImageView
+                android:id="@+id/w_cover3"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:scaleType="centerCrop"
+                android:background="@drawable/widget_cover"
+                android:contentDescription="Portada" />
+            <TextView
+                android:id="@+id/w_title3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:fontFamily="serif"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:lineSpacingExtra="-1dp"
+                android:textColor="#2A2019" />
+            <TextView
+                android:id="@+id/w_author3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textSize="8sp"
+                android:textColor="#7A6A5C" />
+            <TextView
+                android:id="@+id/w_stars3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:maxLines="1"
+                android:textSize="8.5sp"
+                android:textColor="#B5653A" />
+            <ProgressBar
+                android:id="@+id/w_prog3"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:layout_marginTop="2dp"
+                android:max="100"
+                android:progress="0"
+                android:progressTint="#B5653A"
+                android:progressBackgroundTint="#E3D3BB" />
+            <TextView
+                android:id="@+id/w_pct3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="8sp"
+                android:textColor="#7A6A5C" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/w_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        android:fontFamily="serif"
+        android:textSize="12sp"
+        android:lineSpacingExtra="2dp"
+        android:textColor="#5E5045"
+        android:text="Abre Estante y empieza a leer.\nAquí verás tus libros y tus últimas notas." />
+
+    <FrameLayout
+        android:id="@+id/w_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="2dp"
+        android:background="#E6D5BE" />
+
+    <TextView
+        android:id="@+id/w_notes_head"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="ÚLTIMAS NOTAS"
+        android:textSize="8sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.14"
+        android:textColor="#9C8B79"
+        android:layout_marginBottom="1dp" />
+
+    <LinearLayout
+        android:id="@+id/w_note0"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="1dp"
+        android:paddingBottom="2dp">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/w_note0_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:fontFamily="serif"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:textColor="#2A2019" />
+            <TextView
+                android:id="@+id/w_note0_date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="6dp"
+                android:maxLines="1"
+                android:textSize="8sp"
+                android:textColor="#9C8B79" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/w_note0_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:textSize="8.5sp"
+            android:lineSpacingExtra="0.5dp"
+            android:textColor="#5E5045" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/w_note1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="1dp"
+        android:paddingBottom="0dp">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/w_note1_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:fontFamily="serif"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:textColor="#2A2019" />
+            <TextView
+                android:id="@+id/w_note1_date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="6dp"
+                android:maxLines="1"
+                android:textSize="8sp"
+                android:textColor="#9C8B79" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/w_note1_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:textSize="8.5sp"
+            android:lineSpacingExtra="0.5dp"
+            android:textColor="#5E5045" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/w_noteempty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        android:textSize="9sp"
+        android:textColor="#9C8B79"
+        android:text="Sin notas todavía. Toca aquí para escribir una." />
+</LinearLayout>

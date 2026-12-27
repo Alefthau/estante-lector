@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: la pantalla de arranque del sistema usa el color del papel -->
+    <style name="EstanteTheme" parent="EstanteBase">
+        <item name="android:windowSplashScreenBackground">@color/paper</item>
+    </style>
+</resources>
