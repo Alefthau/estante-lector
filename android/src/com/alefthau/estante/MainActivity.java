@@ -68,7 +68,7 @@ public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String START_URL = "https://" + HOST + "/index.html";
     private static final String ASSET_ROOT = "www";
-    private static final String UA_MARCA = " EstanteAndroid/1.7";
+    private static final String UA_MARCA = " EstanteAndroid/1.8";
     private static final int REQ_FILE = 1001;
     private static final int REQ_DIR = 1002;
     private static final int REQ_DL_DIR = 1003;
@@ -806,7 +806,7 @@ public class MainActivity extends Activity {
             c.setConnectTimeout(20000);
             c.setReadTimeout(60000);
             c.setRequestProperty("Accept-Encoding", "identity");
-            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Estante/1.7");
+            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Estante/1.8");
             int status = c.getResponseCode();
             o.put("status", status);
             if (status != 200) { o.put("ok", false); return o.toString(); }

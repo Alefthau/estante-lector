@@ -43,7 +43,7 @@ done
 APP_DIR="$ROOT/../app"
 OUT_DIR="$ROOT/.."
 BUILD="$ROOT/build"
-VERSION_NAME="1.7"
+VERSION_NAME="1.8"
 
 # 1) Copia de la app web a assets/www
 if [ "$SYNC" = "1" ]; then
@@ -92,7 +92,7 @@ echo "· aapt2 link (recursos + assets/www)"
   -A "$ROOT/assets" \
   --auto-add-overlay \
   --min-sdk-version 24 --target-sdk-version 34 \
-  --version-code 8 --version-name "$VERSION_NAME"
+  --version-code 9 --version-name "$VERSION_NAME"
 
 echo "· javac"
 javac -encoding UTF-8 -source 11 -target 11 -Xlint:-options \
