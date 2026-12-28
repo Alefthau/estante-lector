@@ -16,6 +16,8 @@ import android.os.Environment;
 import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
 import android.provider.DocumentsContract;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
 import android.util.Log;
 import android.util.Base64;
 import android.view.View;
@@ -38,6 +40,12 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
 import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -68,12 +76,12 @@ public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String START_URL = "https://" + HOST + "/index.html";
     private static final String ASSET_ROOT = "www";
-    private static final String UA_MARCA = " EstanteAndroid/1.8";
+    private static final String UA_MARCA = " EstanteAndroid/2.0";
     private static final int REQ_FILE = 1001;
     private static final int REQ_DIR = 1002;
     private static final int REQ_DL_DIR = 1003;
-    /** Extensiones que la app sabe leer (los Kindle .azw/.azw3/.kfx quedan fuera a propósito). */
-    private static final String[] BOOK_EXT = { ".epub", ".pdf", ".cbz", ".cbr", ".docx", ".doc", ".mobi", ".fb2" };
+    /** Extensiones que la app sabe leer (v2.0 añade TXT, MD, RTF y AZW3 sin DRM; los Kindle .azw/.kfx y los AZW3 con DRM quedan fuera). */
+    private static final String[] BOOK_EXT = { ".epub", ".pdf", ".cbz", ".cbr", ".docx", ".doc", ".mobi", ".fb2", ".txt", ".md", ".markdown", ".rtf", ".azw3" };
     private static final int MAX_DEPTH = 12;
     private static final int MAX_FILES = 3000;
     private static final int MAX_CHUNK = 1024 * 1024;
@@ -449,7 +457,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** ¿Es un libro en un formato admitido? (EPUB, PDF, CBZ, CBR, DOC, DOCX, MOBI, FB2) */
+    /** ¿Es un libro en un formato admitido? (EPUB, PDF, CBZ, CBR, DOC, DOCX, MOBI, FB2, TXT, MD, RTF, AZW3) */
     static boolean isBookName(String name) {
         if (name == null) return false;
         String n = name.trim().toLowerCase();
@@ -622,6 +630,10 @@ public class MainActivity extends Activity {
         if (n.endsWith(".doc")) return "application/msword";
         if (n.endsWith(".mobi")) return "application/x-mobipocket-ebook";
         if (n.endsWith(".fb2")) return "application/x-fictionbook+xml";
+        if (n.endsWith(".azw3")) return "application/vnd.amazon.ebook";
+        if (n.endsWith(".txt")) return "text/plain";
+        if (n.endsWith(".md") || n.endsWith(".markdown")) return "text/markdown";
+        if (n.endsWith(".rtf")) return "application/rtf";
         if (n.endsWith(".json") || n.endsWith(".estante")) return "application/json";
         return "application/octet-stream";
     }
@@ -806,7 +818,7 @@ public class MainActivity extends Activity {
             c.setConnectTimeout(20000);
             c.setReadTimeout(60000);
             c.setRequestProperty("Accept-Encoding", "identity");
-            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Estante/1.8");
+            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Estante/2.0");
             int status = c.getResponseCode();
             o.put("status", status);
             if (status != 200) { o.put("ok", false); return o.toString(); }
@@ -875,6 +887,64 @@ public class MainActivity extends Activity {
         if (f != null) { try { f.delete(); } catch (Exception ignore) {} }
     }
 
+    /* ---------- v2.0: almacén seguro de secretos (clave de OpenRouter) ----------
+       El valor se cifra con AES-GCM con una clave que genera Android Keystore y no se puede exportar.
+       En SharedPreferences sólo quedan el IV y el texto cifrado en base64; el valor en claro no se
+       escribe en disco ni en el log, y estante_secrets.xml queda excluido de las copias de Android. */
+    private static final String SECRET_PREFS = "estante_secrets";
+    private static final String SECRET_ALIAS = "estante_secret_v1";
+    private static SecretKey secretKey() throws Exception {
+        KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
+        ks.load(null);
+        if (ks.containsAlias(SECRET_ALIAS)) {
+            java.security.Key k = ks.getKey(SECRET_ALIAS, null);
+            if (k instanceof SecretKey) return (SecretKey) k;
+        }
+        KeyGenerator kg = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        kg.init(new KeyGenParameterSpec.Builder(SECRET_ALIAS, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .setRandomizedEncryptionRequired(true)
+                .build());
+        return kg.generateKey();
+    }
+    private static String secretName(String name) { return "s_" + (name == null ? "" : name.replaceAll("[^A-Za-z0-9_.-]", "_")); }
+    private boolean secretSave(String name, String value) {
+        try {
+            if (name == null || name.length() == 0) return false;
+            if (value == null || value.length() == 0) return secretDelete(name);
+            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.ENCRYPT_MODE, secretKey());
+            byte[] ct = c.doFinal(value.getBytes(StandardCharsets.UTF_8));
+            String rec = Base64.encodeToString(c.getIV(), Base64.NO_WRAP) + ":" + Base64.encodeToString(ct, Base64.NO_WRAP);
+            return getSharedPreferences(SECRET_PREFS, MODE_PRIVATE).edit().putString(secretName(name), rec).commit();
+        } catch (Exception e) {
+            Log.w(TAG, "No se pudo guardar el secreto (" + e.getClass().getSimpleName() + ")");
+            return false;
+        }
+    }
+    private String secretGet(String name) {
+        try {
+            String rec = getSharedPreferences(SECRET_PREFS, MODE_PRIVATE).getString(secretName(name), null);
+            if (rec == null) return "";
+            int i = rec.indexOf(':');
+            if (i <= 0) return "";
+            byte[] iv = Base64.decode(rec.substring(0, i), Base64.NO_WRAP);
+            byte[] ct = Base64.decode(rec.substring(i + 1), Base64.NO_WRAP);
+            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.DECRYPT_MODE, secretKey(), new GCMParameterSpec(128, iv));
+            return new String(c.doFinal(ct), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            Log.w(TAG, "No se pudo leer el secreto (" + e.getClass().getSimpleName() + ")");
+            return "";
+        }
+    }
+    private boolean secretDelete(String name) {
+        try {
+            return getSharedPreferences(SECRET_PREFS, MODE_PRIVATE).edit().remove(secretName(name)).commit();
+        } catch (Exception e) { return false; }
+    }
     /** Objeto que ve la página como window.EstanteAndroid. */
     private final class FolderBridge {
         @JavascriptInterface
@@ -1011,6 +1081,19 @@ public class MainActivity extends Activity {
                 Log.w(TAG, "No se pudo guardar la copia", e);
                 return "error:" + (e.getMessage() == null ? "No se pudo guardar el archivo" : e.getMessage());
             }
+        }
+        /* ---- v2.0: clave de OpenRouter en el almacén seguro (Android Keystore + AES-GCM) ---- */
+        @JavascriptInterface
+        public boolean secretSave(String name, String value) {
+            return MainActivity.this.secretSave(name, value);
+        }
+        @JavascriptInterface
+        public String secretGet(String name) {
+            return MainActivity.this.secretGet(name);
+        }
+        @JavascriptInterface
+        public boolean secretDelete(String name) {
+            return MainActivity.this.secretDelete(name);
         }
     }
 
