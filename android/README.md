@@ -137,3 +137,15 @@ El widget (`WidgetProvider`) es un `AppWidgetProvider` declarado en el manifiest
 ## Clave de firma
 
 `keystore/` se crea al compilar y está en `.gitignore`. Si no existe, `build.sh` genera `keystore/estante-release.jks` (PKCS12, alias `estante`, RSA 2048, 10.000 días) y escribe la contraseña en `keystore/keystore.properties`. Guarda esa carpeta: sin la misma clave no se pueden instalar actualizaciones encima de la app ya instalada. Si falta, `build.sh` crea una nueva automáticamente (habrá que desinstalar la versión anterior del móvil antes de instalar la nueva).
+
+## Compilación automática (GitHub Actions)
+
+Cada push a `main` del repositorio privado `Alefthau/Alefthau-estante-lector` (o lanzar a mano el workflow **APK Estante** desde Actions → Run workflow) compila y firma el APK sin Gradle y lo publica con una URL fija, sin necesidad de sesión de GitHub:
+
+**https://github.com/Alefthau/estante-lector/releases/latest/download/Estante.apk**
+
+- **Dónde está la clave**: `android/keystore/estante-release.jks` y `keystore.properties` están guardados **solo en el repositorio privado** (en `.gitignore`, pero versionados a propósito en él). El repositorio público `Alefthau/estante-lector` no contiene la clave ni puede firmar; solo recibe APKs ya firmados.
+- **Cómo se publica en el repo público**: el workflow privado (`.github/workflows/apk.yml`) compila, comprueba la huella del certificado, crea una release espejo `apk-latest` en el repo privado y empuja el APK a la rama `apk-build` del repo público (y el código a su `main`) usando una clave de despliegue con escritura que también vive solo en el repo privado (`.github/estante-deploy-key`; su pública está en los Deploy keys del repo público, id 174909794). El workflow público (`.github/workflows/publicar-apk.yml`) recibe esa rama, vuelve a comprobar que el certificado es el de Estante (SHA-256 `8ef31f3f…b54f2b`) y el SHA-256 del APK, y crea o actualiza la release `apk-latest` con el asset `Estante.apk`.
+- **versionCode**: sube en cada compilación (`10 + número de ejecución`, y si no, el último publicado + 1); `versionName` sigue en `2.0`. `build.sh` escribe esos valores en una copia del manifiesto dentro de `build/` (aapt2 no pisa los del `AndroidManifest.xml`), así que el manifiesto del repositorio no cambia. Al subir el versionCode y firmar con la misma clave, el APK se instala encima del instalado sin desinstalar ni perder datos.
+- **Variables de entorno de `build.sh`** (opcionales): `APP_DIR` (carpeta de la app web; en el repo privado `estante-lector-main`), `VERSION_CODE`, `VERSION_NAME`, `KEYSTORE_FILE`, `STORE_PASSWORD`, `KEY_ALIAS`.
+- **Límites**: el repositorio privado necesita GitHub Actions activo; el enlace público depende de que la release `apk-latest` sea la marcada como «latest» (cada ejecución lo vuelve a marcar); la clave de despliegue da escritura sobre el repo público, pero el workflow público rechaza cualquier APK que no esté firmado con la clave de Estante; la descarga fija no exige sesión, pero el repo privado (release espejo y Actions) sí.

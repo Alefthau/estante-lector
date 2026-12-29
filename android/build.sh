@@ -5,6 +5,14 @@
 # Uso:   ./build.sh [--no-sync]
 #   --no-sync  no vuelve a copiar ../app a assets/www (usa lo que ya haya)
 #
+# Variables de entorno (opcionales; las usa la compilación automática):
+#   APP_DIR         carpeta de la app web (por defecto ../app)
+#   VERSION_NAME    versionName del APK (por defecto 2.0)
+#   VERSION_CODE    versionCode del APK (por defecto 10; en CI sube en cada compilación)
+#   KEYSTORE_FILE   keystore a usar (por defecto keystore/estante-release.jks)
+#   STORE_PASSWORD  contraseña del keystore (por defecto, la de keystore.properties)
+#   KEY_ALIAS       alias de la clave (por defecto estante)
+#
 # Necesita el Android SDK (platforms;android-34 y build-tools;34.0.0) en
 # $ANDROID_HOME, $ANDROID_SDK_ROOT o ~/android-sdk, y un JDK 11 o superior.
 # La primera vez genera una clave de firma en keystore/ (ver keystore/README.md).
@@ -16,7 +24,7 @@ SYNC=1
 for arg in "$@"; do
   case "$arg" in
     --no-sync) SYNC=0 ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
     *) echo "Opción desconocida: $arg" >&2; exit 2 ;;
   esac
 done
@@ -40,10 +48,11 @@ for f in "$BUILD_TOOLS/aapt2" "$BUILD_TOOLS/d8" "$BUILD_TOOLS/zipalign" "$BUILD_
   fi
 done
 
-APP_DIR="$ROOT/../app"
+APP_DIR="${APP_DIR:-$ROOT/../app}"
 OUT_DIR="$ROOT/.."
 BUILD="$ROOT/build"
-VERSION_NAME="2.0"
+VERSION_NAME="${VERSION_NAME:-2.0}"
+VERSION_CODE="${VERSION_CODE:-10}"
 
 # 1) Copia de la app web a assets/www
 if [ "$SYNC" = "1" ]; then
@@ -56,9 +65,13 @@ fi
 # 2) Clave de firma (se genera la primera vez)
 KEY_DIR="$ROOT/keystore"
 KEY_PROPS="$KEY_DIR/keystore.properties"
-KEYSTORE="$KEY_DIR/estante-release.jks"
-ALIAS="estante"
+KEYSTORE="${KEYSTORE_FILE:-$KEY_DIR/estante-release.jks}"
+ALIAS="${KEY_ALIAS:-estante}"
 if [ ! -f "$KEYSTORE" ]; then
+  if [ -n "${KEYSTORE_FILE:-}" ]; then
+    echo "No existe el keystore indicado en KEYSTORE_FILE: $KEYSTORE_FILE" >&2
+    exit 1
+  fi
   mkdir -p "$KEY_DIR"
   if [ -f "$KEY_PROPS" ]; then
     PASS="$(grep -E '^storePassword=' "$KEY_PROPS" | head -1 | cut -d= -f2-)"
@@ -74,11 +87,20 @@ if [ ! -f "$KEYSTORE" ]; then
   printf 'storeFile=keystore/estante-release.jks\nkeyAlias=%s\nstorePassword=%s\n' "$ALIAS" "$PASS" > "$KEY_PROPS"
   chmod 600 "$KEY_PROPS"
 fi
-PASS="$(grep -E '^storePassword=' "$KEY_PROPS" | head -1 | cut -d= -f2-)"
+if [ -n "${STORE_PASSWORD:-}" ]; then
+  PASS="$STORE_PASSWORD"
+else
+  PASS="$(grep -E '^storePassword=' "$KEY_PROPS" | head -1 | cut -d= -f2-)"
+fi
 
 # 3) Compilar
 rm -rf "$BUILD"
 mkdir -p "$BUILD/gen" "$BUILD/classes" "$BUILD/dex"
+# Manifiesto de la compilación con el versionCode/versionName pedidos (aapt2 no pisa
+# los valores que ya trae AndroidManifest.xml, así que se cambian aquí).
+sed -e "s/android:versionCode=\"[0-9]*\"/android:versionCode=\"$VERSION_CODE\"/" \
+    -e "s/android:versionName=\"[^\"]*\"/android:versionName=\"$VERSION_NAME\"/" \
+    "$ROOT/AndroidManifest.xml" > "$BUILD/AndroidManifest.xml"
 
 echo "· aapt2 compile"
 "$BUILD_TOOLS/aapt2" compile --dir "$ROOT/res" -o "$BUILD/res.zip"
@@ -86,13 +108,13 @@ echo "· aapt2 compile"
 echo "· aapt2 link (recursos + assets/www)"
 "$BUILD_TOOLS/aapt2" link -o "$BUILD/base.apk" \
   -I "$ANDROID_JAR" \
-  --manifest "$ROOT/AndroidManifest.xml" \
+  --manifest "$BUILD/AndroidManifest.xml" \
   -R "$BUILD/res.zip" \
   --java "$BUILD/gen" \
   -A "$ROOT/assets" \
   --auto-add-overlay \
   --min-sdk-version 24 --target-sdk-version 34 \
-  --version-code 10 --version-name "$VERSION_NAME"
+  --version-code "$VERSION_CODE" --version-name "$VERSION_NAME"
 
 echo "· javac"
 javac -encoding UTF-8 -source 11 -target 11 -Xlint:-options \

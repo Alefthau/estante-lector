@@ -1,0 +1,116 @@
+name: Publicar APK
+# Recibe el APK YA firmado que empuja el workflow "APK Estante" del repositorio privado
+# (rama apk-build), comprueba que está firmado con la clave de Estante y lo publica como
+# asset Estante.apk de la release "apk-latest" de este repositorio.
+#
+# Aquí NO se compila ni se firma: la clave de firma no está en este repositorio público.
+# La compilación se hace en Alefthau/Alefthau-estante-lector (privado) con cada push a su main.
+#
+# Descarga fija (sin sesión de GitHub):
+#   https://github.com/Alefthau/estante-lector/releases/latest/download/Estante.apk
+on:
+  push:
+    branches: [apk-build]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publicar-apk
+  cancel-in-progress: false
+env:
+  RELEASE_TAG: "apk-latest"
+  RELEASE_TITLE: "Estante APK (última compilación)"
+  APK_NAME: "Estante.apk"
+  EXPECTED_CERT: "8ef31f3f3fa50aa6795cd58ebc302a8675395950824bddab5aae96e9cc92b54f2b"
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Descargar el APK firmado (rama apk-build)
+        uses: actions/checkout@v6
+        with:
+          ref: apk-build
+      - name: Preparar Java 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Preparar las herramientas de Android (apksigner y aapt2)
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          BT="$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1 || true)"
+          if [ -z "$BT" ] || [ ! -x "$BT/apksigner" ] || [ ! -x "$BT/aapt2" ]; then
+            SDKM="$(command -v sdkmanager || true)"
+            [ -n "$SDKM" ] || SDKM="$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)"
+            yes | "$SDKM" --sdk_root="$SDK" --licenses > /dev/null 2>&1 || true
+            "$SDKM" --sdk_root="$SDK" "build-tools;36.0.0"
+          fi
+          ls "$SDK/build-tools"
+      - name: Comprobar el APK
+        id: check
+        run: |
+          set -euo pipefail
+          if [ ! -f "$APK_NAME" ]; then
+            echo "Todavía no hay APK en la rama apk-build; nada que publicar."
+            echo "hay=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "hay=1" >> "$GITHUB_OUTPUT"
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$BT/apksigner" verify --verbose --print-certs "$APK_NAME" | grep -E "Verified using|Signer #1 certificate (DN|SHA-256)" || true
+          CERT=$("$BT/apksigner" verify --print-certs "$APK_NAME" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n1 | tr -d ':' | tr 'A-F' 'a-f')
+          echo "Huella SHA-256 del certificado: $CERT"
+          if [ "$CERT" != "$EXPECTED_CERT" ]; then
+            echo "ERROR: el APK no está firmado con la clave de Estante; no se publica." >&2
+            exit 1
+          fi
+          "$BT/aapt2" dump badging "$APK_NAME" | grep -E "^package:|^sdkVersion|^targetSdkVersion" || true
+          ls -lh "$APK_NAME"
+      - name: Publicar la release con el APK
+        if: steps.check.outputs.hay == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          info() { grep -E "^$1=" apk-info.txt 2>/dev/null | head -n1 | cut -d= -f2- || true; }
+          VERSION_CODE="$(info versionCode)"; VERSION_NAME="$(info versionName)"
+          SHA="$(info sha256)"; FECHA="$(info compilado)"; COMMIT="$(info commit)"; RUN="$(info ejecucion)"
+          SHA_REAL=$(sha256sum "$APK_NAME" | cut -d' ' -f1)
+          if [ -n "$SHA" ] && [ "$SHA" != "$SHA_REAL" ]; then
+            echo "ERROR: el SHA-256 del APK no coincide con apk-info.txt" >&2
+            exit 1
+          fi
+          NOTES="$RUNNER_TEMP/notes.md"
+          {
+            echo "**Estante ${VERSION_NAME:-2.0}** · build ${VERSION_CODE:-?}"
+            echo
+            echo "- versionCode: ${VERSION_CODE:-?}"
+            echo "- versionName: ${VERSION_NAME:-2.0}"
+            echo "- Compilado: ${FECHA:-?}"
+            echo "- SHA-256 del APK: \`$SHA_REAL\`"
+            echo "- Firma: clave de Estante, huella SHA-256 \`$EXPECTED_CERT\` (la misma desde la 1.0)"
+            echo "- Comprobado aquí: firma y SHA-256 del APK antes de publicarlo"
+            [ -n "$RUN" ] && echo "- Ejecución de la compilación: $RUN"
+            echo
+            echo "**Descarga directa:** https://github.com/$GITHUB_REPOSITORY/releases/latest/download/$APK_NAME"
+            echo
+            echo "Instalación: abre el enlace en el móvil y acepta la instalación. Cada compilación sube el versionCode y va firmada con la misma clave, así que se instala encima de la anterior sin desinstalar ni perder datos."
+          } > "$NOTES"
+          cat "$NOTES"
+          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$APK_NAME" --clobber
+            gh release edit "$RELEASE_TAG" --title "$RELEASE_TITLE" --notes-file "$NOTES" --latest
+          else
+            gh release create "$RELEASE_TAG" "$APK_NAME" --target "$GITHUB_SHA" --title "$RELEASE_TITLE" --notes-file "$NOTES" --latest
+          fi
+          gh release edit "$RELEASE_TAG" --latest
+          {
+            echo "### Estante ${VERSION_NAME:-2.0} · build ${VERSION_CODE:-?}"
+            echo
+            echo "- Descarga fija: https://github.com/$GITHUB_REPOSITORY/releases/latest/download/$APK_NAME"
+            echo "- Release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$RELEASE_TAG"
+            echo "- SHA-256: \`$SHA_REAL\`"
+          } >> "$GITHUB_STEP_SUMMARY"
