@@ -61,7 +61,7 @@ jobs:
           echo "hay=1" >> "$GITHUB_OUTPUT"
           BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           "$BT/apksigner" verify --verbose --print-certs "$APK_NAME" | grep -E "Verified using|Signer #1 certificate (DN|SHA-256)" || true
-          CERT=$("$BT/apksigner" verify --print-certs "$APK_NAME" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n1 | tr -d ':' | tr 'A-F' 'a-f')
+          CERT=$("$BT/apksigner" verify --print-certs "$APK_NAME" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n1 | tr -d ':' | tr 'A-F' 'a-f' || true)
           echo "Huella SHA-256 del certificado: $CERT"
           if [ "$CERT" != "$EXPECTED_CERT" ]; then
             echo "ERROR: el APK no está firmado con la clave de Estante; no se publica." >&2
@@ -93,7 +93,7 @@ jobs:
             echo "- SHA-256 del APK: \`$SHA_REAL\`"
             echo "- Firma: clave de Estante, huella SHA-256 \`$EXPECTED_CERT\` (la misma desde la 1.0)"
             echo "- Comprobado aquí: firma y SHA-256 del APK antes de publicarlo"
-            [ -n "$RUN" ] && echo "- Ejecución de la compilación: $RUN"
+            if [ -n "$RUN" ]; then echo "- Ejecución de la compilación: $RUN"; fi
             echo
             echo "**Descarga directa:** https://github.com/$GITHUB_REPOSITORY/releases/latest/download/$APK_NAME"
             echo
