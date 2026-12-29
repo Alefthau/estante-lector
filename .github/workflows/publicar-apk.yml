@@ -22,6 +22,7 @@ env:
   RELEASE_TITLE: "Estante APK (última compilación)"
   APK_NAME: "Estante.apk"
   EXPECTED_CERT: "8ef31f3fa50aa6795cd58ebc302a8675395950824bddab5aae96e9cc92b54f2b"
+  BT_VER: "36.0.0"
 jobs:
   publicar:
     runs-on: ubuntu-latest
@@ -41,14 +42,15 @@ jobs:
           set -euo pipefail
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
-          BT="$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1 || true)"
-          if [ -z "$BT" ] || [ ! -x "$BT/apksigner" ] || [ ! -x "$BT/aapt2" ]; then
+          BT="$SDK/build-tools/$BT_VER"
+          if [ ! -x "$BT/apksigner" ] || [ ! -x "$BT/aapt2" ]; then
             SDKM="$(command -v sdkmanager || true)"
             [ -n "$SDKM" ] || SDKM="$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)"
             yes | "$SDKM" --sdk_root="$SDK" --licenses > /dev/null 2>&1 || true
-            "$SDKM" --sdk_root="$SDK" "build-tools;36.0.0"
+            "$SDKM" --sdk_root="$SDK" "build-tools;$BT_VER"
           fi
           ls "$SDK/build-tools"
+          "$BT/apksigner" --version
       - name: Comprobar el APK
         id: check
         run: |
@@ -59,9 +61,9 @@ jobs:
             exit 0
           fi
           echo "hay=1" >> "$GITHUB_OUTPUT"
-          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          BT="$ANDROID_HOME/build-tools/$BT_VER"
           "$BT/apksigner" verify --verbose --print-certs "$APK_NAME" | grep -E "Verified using|Signer #1 certificate (DN|SHA-256)" || true
-          CERT=$("$BT/apksigner" verify --print-certs "$APK_NAME" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n1 | tr -d ':' | tr 'A-F' 'a-f' || true)
+          CERT=$("$BT/apksigner" verify --print-certs "$APK_NAME" | grep -i "SHA-256 digest" | sed -n '1s/.*: *//p' | tr -d ':' | tr 'A-F' 'a-f' || true)
           echo "Huella SHA-256 del certificado: $CERT"
           if [ "$CERT" != "$EXPECTED_CERT" ]; then
             echo "ERROR: el APK no está firmado con la clave de Estante; no se publica." >&2
