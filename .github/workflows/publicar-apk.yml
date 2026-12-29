@@ -21,7 +21,7 @@ env:
   RELEASE_TAG: "apk-latest"
   RELEASE_TITLE: "Estante APK (última compilación)"
   APK_NAME: "Estante.apk"
-  EXPECTED_CERT: "8ef31f3f3fa50aa6795cd58ebc302a8675395950824bddab5aae96e9cc92b54f2b"
+  EXPECTED_CERT: "8ef31f3fa50aa6795cd58ebc302a8675395950824bddab5aae96e9cc92b54f2b"
 jobs:
   publicar:
     runs-on: ubuntu-latest
