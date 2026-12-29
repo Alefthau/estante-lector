@@ -1,0 +1,6 @@
+versionCode=17
+versionName=2.0
+sha256=925940a3c39381f92be8363c7ecaf9890e4bf87dce04342c85121baead2976d9
+compilado=2026-12-29 18:57 UTC
+commit=94aa7e3
+ejecucion=https://github.com/Alefthau/Alefthau-estante-lector/actions/runs/52590930157
